@@ -1,40 +1,36 @@
 {
 
   flake.modules.nixos.minecraft-server =
-    { pkgs, ... }:
-    let
-      purpur = pkgs.papermc.overrideAttrs (old: rec {
-        pname = "purpur";
-        version = "1.21.10-2518";
-        src = pkgs.fetchurl {
-          url = "https://api.purpurmc.org/v2/purpur/1.21.10/2518/download";
-          hash = "sha256-7hFHeENdv+wCixzxIKSiv6uo5YNWTS4i9951kTWyVvo=";
-        };
-      });
-    in
+    { inputs, pkgs, ... }:
     {
-      services.minecraft-server = {
-        enable = false;
+      imports = [ inputs.nix-minecraft.nixosModules.default ];
+
+      nixpkgs.overlays = [ inputs.nix-minecraft.overlay ];
+
+      services.minecraft-servers = {
+        enable = true;
         eula = true;
-        declarative = true;
 
-        package = purpur;
+        servers.survival = {
+          enable = true;
+          # Check available versions:
+          # nix eval github:Infinidoge/nix-minecraft#packages.x86_64-linux --apply 'p: builtins.filter (n: builtins.match "neoforge.*1_21_1.*" n != null) (builtins.attrNames p)'
+          package = pkgs.neoforgeServers.neoforge-1_21_1;
 
-        jvmOpts = "-Xmx4G -Xms4G -Dpaper.disableWorldSymlinkValidation=true -Dpaper.disableResourcePackSymlinkValidation=true";
+          jvmOpts = "-Xmx4G -Xms4G -XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200";
 
-        serverProperties = {
-          server-port = 25565;
-          gamemode = "survival";
-          difficulty = "normal";
-          max-players = 20;
-          motd = "NixOS Minecraft Server";
-          white-list = false;
-          enable-rcon = true;
-          "rcon.port" = 25575;
-          "rcon.password" = "changeme";
+          serverProperties = {
+            server-port = 25565;
+            gamemode = "survival";
+            difficulty = "normal";
+            max-players = 20;
+            motd = "NixOS Minecraft Server";
+            white-list = false;
+            enable-rcon = true;
+            "rcon.port" = 25575;
+            "rcon.password" = "changeme";
+          };
         };
-
-        openFirewall = true;
       };
 
       networking.firewall.interfaces."enp0s31f6".allowedTCPPorts = [ 25575 ];

@@ -20,6 +20,9 @@
     # Media server suite
     nixarr.url = "github:rasmus-kirk/nixarr";
 
+    # Minecraft server management
+    nix-minecraft.url = "github:Infinidoge/nix-minecraft";
+
     # Boilerplate reduction tools
     flake-file.url = "github:vic/flake-file"; # Generates flake.nix from modules
     treefmt-nix.url = "github:numtide/treefmt-nix"; # Project-wide formatting
@@ -37,6 +40,7 @@
 
         # nixarr media suite
         inputs.nixarr.nixosModules.default
+
       ]
       # Load all dendritic NixOS modules
       ++ (builtins.attrValues self.modules.nixos);
