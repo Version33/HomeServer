@@ -100,11 +100,11 @@
         "wrapper-modules": "wrapper-modules"
       },
       "locked": {
-        "lastModified": 1794188723,
-        "narHash": "sha256-CvGoX3MbLP1vvbOvl0Z4aydg/82LEaSDgNtPdtfBNe0=",
+        "lastModified": 1794189840,
+        "narHash": "sha256-YX1WaiJ0GAWPXK7hfM0RtsDt/i8hymyCF1hImHfzGbY=",
         "owner": "Version33",
         "repo": "dotfiles",
-        "rev": "e9a08818686de8efb7674b9e30a45affcc9fde0a",
+        "rev": "fb112afb8c3ec23163d5719c81c9ab845005aa33",
         "type": "github"
       },
       "original": {

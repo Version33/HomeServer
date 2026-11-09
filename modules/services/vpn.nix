@@ -17,9 +17,10 @@
 
           peers = [
             {
-              publicKey = "RAy+GOFz+bdG0l/wS+4J2AcpcVyUc2xbR6JR1Q8zJg4=";
+              # US-AZ#101
+              publicKey = "qDJgY2K+GtC/geqxLN2ZO61LHlwENsMpapC1eGF21mM=";
 
-              endpoint = "149.22.94.1:51820";
+              endpoint = "193.37.254.66:51820";
 
               allowedIPs = [ "0.0.0.0/0" ];
 
