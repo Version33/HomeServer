@@ -63,7 +63,6 @@ The repository uses `flake-parts` to manage a modular NixOS configuration target
 | Input | Purpose |
 |---|---|
 | `nixpkgs` | Core package repository (`nixos-unstable`) |
-| `dotfiles` | Wrapped shell tools (fish, etc.) from `github:Version33/dotfiles` |
 | `nixarr` | Media server suite (Jellyfin, Sonarr, Radarr, Prowlarr, Jellyseerr) |
 | `nix-minecraft` | Minecraft server management |
 | `import-tree` | Automatic module discovery from directory tree |
@@ -120,5 +119,5 @@ There is **no git pull on the server**; the closure is pushed directly, so uncom
 - **`lg_thinq` needs a patched `thinqconnect`**: `home-assistant.nix` overrides `pkgs.home-assistant` with a `packageOverrides` patch to `thinqconnect`. Upstream 1.0.13 (the version `lg_thinq`'s manifest pins) generates its MQTT client CSR with `OpenSSL.crypto.X509Req`, which pyOpenSSL removed in 25.3.0 — nixpkgs ships 26.3.0. Unpatched, MQTT setup raises `AttributeError: module 'OpenSSL.crypto' has no attribute 'X509Req'`, `lg_thinq` converts that to `ConfigEntryNotReady`, and since it forwards all 11 platforms *before* connecting MQTT — and HA's retry path never unloads them — every retry emits eleven `ValueError: Config entry ... has already been setup!` lines. That storm is a *symptom*; always look for the underlying reason, which `lg_thinq` only logs at `debug`. Key generation intentionally still uses the merely-deprecated `crypto.PKey` so the private key stays PKCS#8, the encoding `awscrt` already accepts. Drop the override once nixpkgs' `thinqconnect` moves to `cryptography`.
 - **VPN binding**: qBittorrent is bound to the Proton VPN interface (`BindToDevice = "protonvpn"`) and requires the WireGuard service to be up first.
 - **Minecraft RCON**: The default RCON password is `changeme` — change it before exposing to LAN.
-- **Shell**: The user `vee` uses a wrapped `fish` shell from the `dotfiles` input.
+- **Shell**: `vee` uses stock `pkgs.fish`, configured in `modules/home/fish.nix` through the NixOS `programs.{fish,starship,zoxide,atuin,direnv}` modules. It is a trimmed copy of the workstation's `github:Version33/dotfiles` fish setup (`starship.toml` is byte-identical) — vendored rather than taken as a flake input, because that input dragged ~36 unrelated nodes into `flake.lock`. Changes on the workstation do not propagate; port them by hand.
 - **State Version**: `system.stateVersion = "25.05"` — do not change this value after initial install.
