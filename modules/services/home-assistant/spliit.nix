@@ -1,12 +1,13 @@
 {
 
   flake.modules.nixos.spliit =
-    { pkgs, ... }:
+    { config, pkgs, ... }:
     let
-      hassHost = "hass.versionthirtythr.ee";
-      spliitHost = "spliit.versionthirtythr.ee";
-      # Household group; the tab opens straight onto its balances.
+      # Household group on the public instance; the sidebar entry opens it.
       groupId = "svvYW2u_Q4ZqWLmE63zqB";
+      groupUrl = "https://spliit.app/groups/${groupId}/expenses";
+
+      wwwDir = "${config.services.home-assistant.configDir}/www";
 
       # Upstream has no tags; version is manifest.json's, src is pinned by rev.
       # Provides the `spliit.create_expense` service only, no UI.
@@ -23,43 +24,46 @@
         dependencies = with pkgs.home-assistant.python3Packages; [ requests ];
       };
 
-      dashboard = (pkgs.formats.yaml { }).generate "spliit-dashboard.yaml" {
-        views = [
-          {
-            title = "Spliit";
-            type = "panel";
-            cards = [
-              {
-                type = "iframe";
-                url = "https://${spliitHost}/groups/${groupId}/balances";
-              }
-            ];
+      # spliit.app cannot be embedded: it forbids framing and sits behind a
+      # Vercel bot challenge that a reverse proxy cannot pass. So the panel
+      # opens the group in a new tab and leaves a link behind in case the
+      # browser blocks the popup.
+      panel = pkgs.writeText "spliit-panel.js" ''
+        class SpliitPanel extends HTMLElement {
+          set panel(panel) {
+            if (this._url) return;
+            this._url = panel.config.url;
+            this.attachShadow({ mode: "open" }).innerHTML = `
+              <style>
+                :host { display: flex; height: 100%; align-items: center; justify-content: center; }
+                a { color: var(--primary-color); font: 1.25rem var(--primary-font-family, sans-serif); }
+              </style>
+              <a href="''${this._url}" target="_blank" rel="noopener">Open Spliit</a>`;
+            window.open(this._url, "_blank", "noopener");
           }
-        ];
-      };
+        }
+        customElements.define("spliit-panel", SpliitPanel);
+      '';
     in
     {
       services.home-assistant = {
         customComponents = [ spliit ];
-        config.lovelace.dashboards.spliit-app = {
-          mode = "yaml";
-          title = "Spliit";
-          icon = "mdi:cash-multiple";
-          show_in_sidebar = true;
-          filename = "${dashboard}";
-        };
+        config.panel_custom = [
+          {
+            name = "spliit-panel";
+            url_path = "spliit";
+            sidebar_title = "Spliit";
+            sidebar_icon = "mdi:cash-multiple";
+            module_url = "/local/spliit-panel.js";
+            config.url = groupUrl;
+          }
+        ];
       };
 
-      # spliit.app forbids framing (X-Frame-Options: DENY, frame-ancestors
-      # 'none'), so the sidebar tab embeds this proxy, which re-allows framing
-      # by Home Assistant only.
-      services.caddy.virtualHosts.${spliitHost}.extraConfig = ''
-        reverse_proxy https://spliit.app {
-          header_up Host {upstream_hostport}
-          header_down -X-Frame-Options
-          header_down Content-Security-Policy "frame-ancestors 'none'" "frame-ancestors https://${hassHost}"
-        }
-      '';
+      systemd.tmpfiles.rules = [
+        "d ${wwwDir} 0755 hass hass -"
+        "L+ ${wwwDir}/spliit-panel.js - - - - ${panel}"
+      ];
     };
 
 }
